@@ -90,7 +90,7 @@ dist plan                   # check the release config (see Releases)
   - Weights and masses are grams (the spec says kg). `weightDelta` is grams, computed from weights rounded to 0.1 kg; `latestWeight`'s compares with the previous day's weigh-in, `allWeightMetrics` entries with the weigh-in just before.
   - `date` is epoch ms pre-shifted to local time (format as UTC).
   - Range of 10+ years works; reversed 400 `{}`, malformed date 404 `{}`; no weigh-in → `dailyWeightSummaries: []` and an all-`null` average. The tool caps ranges at 366 days (a year is ~16 KB of output).
-  - `/weight-service/weight/all/...` answers 400 `{}` to every range, so it isn't used.
+  - `/weight-service/weight/all/...` works since Garmin's 2026-12 update (dates at most 364 days apart, else 400 `{}`) but isn't used: same weigh-ins as `range?includeAll=true`, without `sourceType`, daily grouping, average or the weigh-ins outside the range.
   - The goal endpoint ignores its dates (always returns the current effective goal).
 - `src/garmin/vo2_max.rs`: `GET /metrics-service/metrics/maxmet/daily/{start}/{end}?sport=...` → `Vec<MaxMetDay>` → `Vec<Vo2MaxDay>` (`date` + `generic` / `cycling` / `rowing`, each `vo2_max`, `vo2_max_precise`, `sport`, `sub_sport` lower-cased). `Vo2MaxSport` enum (`running`, `walking`, `cycling`, `rowing`) is the tool's `sports` filter, sent as repeated `sport=` params. Quirks:
   - Only days with an updated estimate are listed, not every day; none → `[]`. The tool defaults to 90 days for that reason.

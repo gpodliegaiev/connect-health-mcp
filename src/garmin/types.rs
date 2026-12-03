@@ -18,7 +18,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 /// like `strength_training` are rejected by Garmin, so they aren't listed.
 ///
 /// The variants are the parent types from Garmin's type list
-/// (`GET /activity-service/activity/activityTypes/simple`, probed 2026-12-03).
+/// (`GET /activity-service/activity/activityTypes/simple`, probed 2026-12-03;
+/// documented in the spec since 2026-12 as `SimpleActivityTypeDTO`).
 /// Two parents are left out on purpose, though the filter accepts them:
 /// `safety` (fall and incident alerts, not workouts) and `steps` (a parent
 /// with no subtypes and no activities seen).

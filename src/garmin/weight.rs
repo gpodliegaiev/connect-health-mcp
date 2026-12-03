@@ -11,8 +11,10 @@
 //! - Weights and masses are in **grams** (the spec says kg for `weight`):
 //!   `86860.0` is 86.86 kg. `weightDelta` is grams too, the difference of the
 //!   two weights rounded to 0.1 kg first, so it is off by up to 0.1 kg.
-//! - `date` is epoch milliseconds already shifted to local time (like the
-//!   sleep `...TimestampLocal` fields), so it is formatted as UTC.
+//! - `date` is epoch milliseconds (as the spec says) already shifted to
+//!   local time (like the sleep `...TimestampLocal` fields), so it is
+//!   formatted as UTC. `timestampGMT` and the average's `from` / `until`
+//!   are epoch milliseconds too.
 //! - Days are newest first. Only days with a weigh-in are listed; a range
 //!   without one has `dailyWeightSummaries: []` and an all-`null` average.
 //! - `latestWeight.weightDelta` compares with the latest weigh-in of an
@@ -23,8 +25,12 @@
 //!   outside the range: the trend context for a short range.
 //! - The range can span at least 10 years; reversed dates give 400 `{}`, a
 //!   malformed date 404 `{}`.
-//! - `/weight-service/weight/all/{startDate}/{endDate}` answered 400 `{}` to
-//!   every range tried, so `range?includeAll=true` is used for every entry.
+//! - `/weight-service/weight/all/{startDate}/{endDate}` (answered 400 `{}`
+//!   to every range until Garmin's 2026-12 update) now works for dates at
+//!   most 364 days apart (365 → 400 `{}`, reversed 400 `{}`, malformed 404
+//!   `{}`). It is not used: it returns the same weigh-ins as
+//!   `range?includeAll=true` as a flat list, but without `sourceType`, the
+//!   daily grouping, the average and the closest weigh-ins outside the range.
 //! - The goal endpoint ignores its dates: it returned the same goal (start
 //!   2026-02-09) for a 2025 range and for reversed dates.
 //!
