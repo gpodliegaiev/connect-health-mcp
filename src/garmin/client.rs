@@ -29,6 +29,7 @@ use super::{
     hrv::{HrvDay, HrvNight, HrvRange},
     sleep::{DailySleep, SleepSummary},
     types::ActivityTypeFilter,
+    vo2_max::{MaxMetDay, Vo2MaxDay, Vo2MaxSport},
     weight::{WeightGoals, WeightRange, WeightReport},
 };
 use crate::config::Config;
@@ -280,6 +281,30 @@ impl GarminClient {
             .collect())
     }
 
+    /// Gets every day from `start` to `end` (inclusive) on which a VO2 max
+    /// estimate was updated, oldest first. Garmin allows at most 366 days
+    /// between the dates. A non-empty `sports` keeps only updates from those
+    /// sports; an empty one means all.
+    pub async fn vo2_max(
+        &self,
+        start: NaiveDate,
+        end: NaiveDate,
+        sports: &[Vo2MaxSport],
+    ) -> anyhow::Result<Vec<Vo2MaxDay>> {
+        let path = format!("/metrics-service/metrics/maxmet/daily/{start}/{end}");
+        // Garmin wants the parameter repeated once per sport
+        // (`sport=running&sport=walking`), so each sport becomes its own
+        // `("sport", value)` pair. `.iter()` borrows each item of the slice;
+        // `|&s|` copies it out (allowed because `Vo2MaxSport` is `Copy`).
+        let query: Vec<(&str, Vo2MaxSport)> = sports.iter().map(|&s| ("sport", s)).collect();
+        let raw: Vec<MaxMetDay> = self.get_json(&path, &query).await?;
+        // `filter_map` converts each entry and drops the empty ones.
+        Ok(raw
+            .into_iter()
+            .filter_map(MaxMetDay::into_summary)
+            .collect())
+    }
+
     /// Gets weigh-ins and body composition from `start` to `end`
     /// (inclusive), with the range average, the closest weigh-ins outside
     /// the range, and the user's weight goal.
@@ -462,6 +487,21 @@ mod tests {
         // `.query()` on a URL returns `Option<&str>`; `unwrap_or("")` gives
         // an empty string if there is none. `.to_string()` makes it owned.
         request.url().query().unwrap_or("").to_string()
+    }
+
+    #[test]
+    fn vo2_max_sports_are_repeated() {
+        // Same pairs `GarminClient::vo2_max` builds.
+        let query = [
+            ("sport", Vo2MaxSport::Running),
+            ("sport", Vo2MaxSport::Walking),
+        ];
+        let request = reqwest::Client::new()
+            .get("https://example.com/")
+            .query(&query)
+            .build()
+            .unwrap();
+        assert_eq!(request.url().query(), Some("sport=running&sport=walking"));
     }
 
     #[test]

@@ -16,6 +16,7 @@
 //! - `heart_rate_zones`: structs for the user's heart rate zones.
 //! - `hrv`: structs for heart rate variability.
 //! - `sleep`: structs for one night's sleep.
+//! - `vo2_max`: structs for the VO2 max history.
 //! - `weight`: structs for weight, body composition and the weight goal.
 
 pub mod activity;
@@ -30,6 +31,7 @@ pub mod heart_rate_zones;
 pub mod hrv;
 pub mod sleep;
 pub mod types;
+pub mod vo2_max;
 pub mod weight;
 
 // Re-export so other code can write `garmin::GarminClient` instead of

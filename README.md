@@ -18,6 +18,7 @@ An [MCP](https://modelcontextprotocol.io) server, written in Rust, that gives AI
 | `get_hrv` | Overnight heart rate variability per night: last night's average and 5-minute high, 7-day average, personal baseline (balanced range, low limit), HRV status and feedback code, in ms. For a single day, also the measured window and every 5-minute reading. | `start_date` / `end_date` as `YYYY-MM-DD` (default the last 7 nights, up to 366 days apart) |
 | `get_sleep` | Sleep per night with every metric Garmin recorded: bed and wake times, deep/light/REM/awake durations and naps, sleep score with each factor's rating and optimal range, heart rate, respiration, SpO2 and breathing disruption (when tracked), stress, sleep need with its adjustments, recommended bedtime for this and the next night, and sleep-timing alignment. | `date` as `YYYY-MM-DD` (default today) for one night, or `start_date` / `end_date` for a list of nights (default the last 7, up to 31 days apart) |
 | `get_weight` | Weight and body composition per day with a weigh-in: weight, change from the previous weigh-in, BMI, body fat and body water percent, muscle and bone mass (plus visceral fat, physique rating and metabolic age if your scale reports them), each weigh-in when there were several in a day, the average over the range, the closest weigh-ins before and after it, and your weight goal. | `start_date` / `end_date` as `YYYY-MM-DD` (default the last 30 days, up to 366 days apart) |
+| `get_vo2_max` | VO2 max history: each day an estimate was updated, with the whole-number value shown in the app and the one-decimal precise value, for the running/walking estimate (with the sport behind each update), cycling and rowing. The latest entry is your current VO2 max. | `start_date` / `end_date` as `YYYY-MM-DD` (default the last 90 days, up to 366 days apart), `sports` (any of `running`, `walking`, `cycling`, `rowing`; default all) |
 
 Each field name includes its unit (`duration_min`, `distance_km`, `elevation_gain_m`, `calories_kcal`). Heart rate is in bpm. Speed is given in the usual way for each sport:
 
@@ -31,12 +32,14 @@ Every tool returns all useful fields Garmin sends. Fields that don't apply or we
 
 **Filters** can be combined, and all ranges are inclusive. Dates refer to each activity's local start date. Distance is in km for every sport, including swimming (1.5 means 1500 m). Duration is timer time, excluding pauses, the same as `duration_min` in the result (not `moving_duration_min`). Only `limit` activities come back, so raise it to get everything in a range.
 
-**`activity_type` values:** `running`, `cycling`, `walking`, `hiking`, `swimming`, `fitness_equipment`, `other`, `multi_sport`, `winter_sports`, `water_sports`, `diving`, `team_sports`, `racket_sports`.
+**`activity_type` values:** `running`, `cycling`, `walking`, `hiking`, `swimming`, `fitness_equipment`, `other`, `multi_sport`, `winter_sports`, `water_sports`, `diving`, `team_sports`, `racket_sports`, `para_sports`.
 
 Garmin filters by sport group, not by exact type:
 - `running` includes treadmill runs.
 - Strength training, stair climbing and elliptical are under `fitness_equipment`.
 - Floor climbing and breathwork are under `other`.
+- Indoor rowing is under `fitness_equipment`, rowing on water under `water_sports`.
+- Wheelchair push run and push walk are under `para_sports`.
 
 **Sleep dates:** Garmin files a night under the day you woke up, so last night's sleep is today's date.
 
@@ -345,6 +348,7 @@ src/
     ├── hrv.rs              heart rate variability per night (HrvRange, HrvNight)
     ├── sleep.rs            one night's sleep (DailySleep)
     ├── types.rs            shared unit helpers, ActivityTypeFilter
+    ├── vo2_max.rs          VO2 max history (MaxMetDay)
     └── weight.rs           weight, body composition and weight goal (WeightRange, WeightGoals)
 ```
 

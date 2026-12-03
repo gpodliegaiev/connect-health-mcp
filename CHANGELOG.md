@@ -6,6 +6,15 @@ The release workflow copies the section for a version into its GitHub release no
 
 ## Unreleased
 
+### Features
+
+- New tool `get_vo2_max`: VO2 max history (each day an estimate was updated, whole and one-decimal values, running/walking, cycling and rowing), with an optional sport filter.
+- `list_activities`: new `activity_type` value `para_sports` (wheelchair push run and push walk). The other values now list the sports they include (e.g. yoga and indoor rowing are under `fitness_equipment`, golf under `other`).
+
+### Fixes
+
+- Canicross and rucking now show pace per km instead of km/h, like running and hiking.
+
 ## 0.2.0 - 2026-11-10
 
 First public release, with ready-made binaries for macOS (Apple Silicon and Intel), Linux (x86_64) and Windows (x86_64).

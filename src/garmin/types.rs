@@ -17,6 +17,12 @@ use serde::{Deserialize, Deserializer, Serialize};
 /// runs, and strength training is under `fitness_equipment`. Exact subtypes
 /// like `strength_training` are rejected by Garmin, so they aren't listed.
 ///
+/// The variants are the parent types from Garmin's type list
+/// (`GET /activity-service/activity/activityTypes/simple`, probed 2026-12-03).
+/// Two parents are left out on purpose, though the filter accepts them:
+/// `safety` (fall and incident alerts, not workouts) and `steps` (a parent
+/// with no subtypes and no activities seen).
+///
 /// An `enum` is a type whose value is exactly one of a fixed set of
 /// *variants*. Using one here (instead of a free-form `String`) means:
 /// - the AI client sees the allowed values in the tool's JSON schema
@@ -30,33 +36,45 @@ use serde::{Deserialize, Deserializer, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ActivityTypeFilter {
-    /// Running, including treadmill, trail and track running.
+    /// Running: treadmill, indoor, street, trail, track, ultra, obstacle,
+    /// virtual runs and canicross.
     Running,
-    /// Cycling, including indoor cycling.
+    /// Cycling: road, mountain, gravel, indoor, virtual, e-bike, track, BMX,
+    /// hand cycling, etc.
     Cycling,
-    /// Walking.
+    /// Walking: casual and speed walking.
     Walking,
-    /// Hiking.
+    /// Hiking, including rucking.
     Hiking,
-    /// Swimming (pool and open water).
+    /// Swimming: pool (lap) and open water.
     Swimming,
-    /// Gym activities: strength training, stair climbing (stair stepper),
-    /// elliptical, etc. Floor climbing is not here: it is under `Other`.
+    /// Gym and indoor activities: strength training, HIIT, indoor cardio,
+    /// elliptical, stair climbing (stair stepper), indoor rowing, indoor
+    /// climbing and bouldering, yoga, pilates, mobility, dance, jump rope.
+    /// Floor climbing is not here: it is under `Other`.
     FitnessEquipment,
-    /// Activities that fit no other group, e.g. floor climbing and breathwork.
+    /// Everything without its own group, e.g. floor climbing, breathwork,
+    /// meditation, golf, boxing, martial arts, rock climbing, mountaineering,
+    /// inline skating, horseback riding, and multisport transitions.
     Other,
     /// Multisport, e.g. triathlon.
     MultiSport,
-    /// Skiing, snowboarding and other winter sports.
+    /// Winter sports: resort and backcountry skiing or snowboarding,
+    /// cross-country and skate skiing, skating, snowshoeing.
     WinterSports,
-    /// Rowing, paddling, surfing and other water sports.
+    /// Water sports: rowing (on water), kayaking, paddling, SUP, surfing,
+    /// sailing, windsurfing, snorkeling, etc. Indoor rowing is under
+    /// `FitnessEquipment`.
     WaterSports,
-    /// Diving.
+    /// Diving: scuba (single gas, multi gas, rebreather, gauge) and apnea.
     Diving,
-    /// Team sports, e.g. football, basketball.
+    /// Team sports: soccer, basketball, volleyball, hockey, rugby, etc.
     TeamSports,
-    /// Racket sports, e.g. tennis, padel.
+    /// Racket sports: tennis, padel, pickleball, squash, badminton, table
+    /// tennis, etc.
     RacketSports,
+    /// Wheelchair sports: wheelchair push run and push walk.
+    ParaSports,
 }
 
 /// How speed is usually expressed for a sport.
@@ -78,11 +96,18 @@ impl SpeedStyle {
     ///
     /// Matches on parts of the name so all variants are covered, e.g.
     /// `treadmill_running`, `trail_running`, `virtual_run`, `lap_swimming`,
-    /// `open_water_swimming`, `casual_walking`.
+    /// `open_water_swimming`, `casual_walking`. Two foot sports have none of
+    /// these words in their key, so they are listed by name: `canicross`
+    /// (running with a dog, under `running`) and `rucking` (hiking with a
+    /// weighted pack, under `hiking`).
     pub(super) fn for_activity(type_key: &str) -> Self {
         if type_key.contains("swim") {
             Self::PacePer100m
-        } else if type_key.contains("run") || type_key.contains("walk") || type_key.contains("hik")
+        } else if type_key.contains("run")
+            || type_key.contains("walk")
+            || type_key.contains("hik")
+            || type_key == "canicross"
+            || type_key == "rucking"
         {
             Self::PacePerKm
         } else {
@@ -234,6 +259,24 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn foot_sports_without_run_or_hike_in_the_key_get_pace() {
+        // `matches!` checks a value against a pattern and returns a bool;
+        // `SpeedStyle` has no `PartialEq`, so `==` isn't available.
+        assert!(matches!(
+            SpeedStyle::for_activity("canicross"),
+            SpeedStyle::PacePerKm
+        ));
+        assert!(matches!(
+            SpeedStyle::for_activity("rucking"),
+            SpeedStyle::PacePerKm
+        ));
+        assert!(matches!(
+            SpeedStyle::for_activity("road_biking"),
+            SpeedStyle::KmPerHour
+        ));
+    }
 
     #[test]
     fn pace_rounds_seconds_without_showing_60() {

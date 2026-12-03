@@ -44,7 +44,9 @@ use chrono::{Days, Local, NaiveDate};
 use serde::Deserialize;
 
 use crate::{
-    garmin::{GarminClient, client::ActivitiesQuery, types::ActivityTypeFilter},
+    garmin::{
+        GarminClient, client::ActivitiesQuery, types::ActivityTypeFilter, vo2_max::Vo2MaxSport,
+    },
     update::UpdateNotice,
 };
 
@@ -349,6 +351,22 @@ pub struct GetWeightRequest {
     pub end_date: Option<String>,
 }
 
+/// Input arguments for the `get_vo2_max` tool.
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct GetVo2MaxRequest {
+    /// First day, YYYY-MM-DD. Defaults to 89 days before end_date (90 days).
+    #[serde(default)]
+    pub start_date: Option<String>,
+    /// Last day, YYYY-MM-DD, inclusive. Defaults to today. At most 366 days
+    /// after start_date.
+    #[serde(default)]
+    pub end_date: Option<String>,
+    /// Only updates that came from these sports (running and walking update
+    /// the generic estimate). Defaults to all.
+    #[serde(default)]
+    pub sports: Vec<Vo2MaxSport>,
+}
+
 /// Input arguments for the `get_daily_summary` tool.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct GetDailySummaryRequest {
@@ -642,6 +660,32 @@ impl GarminServer {
             return Ok(format!("No weight recorded around {start} to {end}."));
         }
         serde_json::to_string(&report).map_err(|e| e.to_string())
+    }
+
+    /// Returns the VO2 max history for a date range as compact JSON, or a
+    /// short message if no estimate was updated in it.
+    #[tool(
+        description = "Get the user's VO2 max history from Garmin Connect (aerobic fitness estimate, ml/kg/min): one entry per day on which an estimate was updated, oldest first. Each entry has date and, for each estimate updated that day, generic (the running/walking VO2 max the watch shows), cycling (needs a power meter) or rowing: vo2_max (whole number, as shown in the app), vo2_max_precise (one decimal, shows small trends) and, for generic, sport (running or walking: the activity behind the update). Days without an update are not listed: the latest entry is the current value. Defaults to the last 90 days; start_date and end_date can be at most 366 days apart. Optional sports filter: running, walking, cycling, rowing."
+    )]
+    async fn get_vo2_max(
+        &self,
+        Parameters(req): Parameters<GetVo2MaxRequest>,
+    ) -> Result<String, String> {
+        // VO2 max updates only now and then (a month can have none), so
+        // the default is longer than the other range tools'. A year is a
+        // few hundred entries at most, about 25 KB.
+        let (start, end) = date_range(req.start_date.as_deref(), req.end_date.as_deref(), 90, 366)?;
+        let days = self
+            .garmin
+            .vo2_max(start, end, &req.sports)
+            .await
+            .map_err(|e| format!("{e:#}"))?;
+        if days.is_empty() {
+            return Ok(format!(
+                "No VO2 max update from {start} to {end}. VO2 max only updates after qualifying runs, walks or rides; try an earlier start_date."
+            ));
+        }
+        serde_json::to_string(&days).map_err(|e| e.to_string())
     }
 
     /// Returns the Body Battery report per day as compact JSON, or a short
