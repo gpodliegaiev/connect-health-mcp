@@ -1,6 +1,6 @@
 [package]
 name = "connect-health-mcp"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Unofficial MCP server that lets an AI read your Garmin Connect training and health data"
 repository = "https://github.com/gpodliegaiev/connect-health-mcp"

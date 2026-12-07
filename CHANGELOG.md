@@ -4,7 +4,7 @@ All notable changes to connect-health-mcp are listed here. Versions follow [Sema
 
 The release workflow copies the section for a version into its GitHub release notes, so each heading must be the plain version number (`## 0.2.0`).
 
-## Unreleased
+## 0.3.0 - 2026-12-07
 
 ### Features
 
